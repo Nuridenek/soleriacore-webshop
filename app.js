@@ -96,6 +96,12 @@ function humanError(code) {
     CRYSTAL_CONVERSION_FAILED: "Kristal dönüşümü gerçekleştirilemedi.",
     INSUFFICIENT_CRYSTALS: "Yeterli Kristalin yok.",
     CRYSTAL_REDEMPTION_FAILED: "Kristal bozdurma işlemi gerçekleştirilemedi.",
+    PRODUCT_UNAVAILABLE: "Bu ürün şu anda satışta değil.",
+    INVALID_QUANTITY: "Bu ürün için seçilen miktar geçerli değil.",
+    PURCHASE_FAILED: "Satın alma işlemi tamamlanamadı.",
+    INVALID_ORDER_REQUEST: "Sipariş isteği geçersiz.",
+    ORDERS_READ_FAILED: "Sipariş geçmişi yüklenemedi.",
+    PRODUCTS_READ_FAILED: "Ürün kataloğu yüklenemedi.",
     IDEMPOTENCY_CONFLICT: "Bu işlem kimliği farklı bir işlem için kullanılmış. Sayfayı yenile ve yeniden dene."
   };
   return messages[code] || `İşlem başarısız: ${code}`;
@@ -202,6 +208,7 @@ async function loadWallet() {
   }
   const operations = await api("/v1/web/operations");
   renderOperations(operations.operations || []);
+  await Promise.all([loadStoreProducts(), loadStoreOrders()]);
 }
 
 async function refreshApp(showMessage = false) {
@@ -214,6 +221,196 @@ async function refreshApp(showMessage = false) {
 }
 
 $("year").textContent = new Date().getFullYear();
+
+
+function storeMoney(value) {
+  return `${fmt.format(Number(value || 0))} COIN`;
+}
+
+function renderStoreProducts(products, status = "OK") {
+  const host = $("storeProducts");
+  host.replaceChildren();
+  if (status === "NOT_LINKED") {
+    const message = document.createElement("p");
+    message.className = "store-empty";
+    message.textContent = "Ürün satın almak için önce Minecraft hesabını bağlamalısın.";
+    host.append(message);
+    return;
+  }
+  if (!products?.length) {
+    const message = document.createElement("p");
+    message.className = "store-empty";
+    message.textContent = "Mağazada henüz satışa açık ürün yok. Ürünler eklendiğinde burada görünecek.";
+    host.append(message);
+    return;
+  }
+  for (const product of products) {
+    const card = document.createElement("article");
+    card.className = "store-product-card";
+
+    const art = document.createElement("div");
+    art.className = "store-product-art";
+    art.setAttribute("aria-hidden", "true");
+    const cube = document.createElement("span");
+    cube.className = "store-product-cube";
+    art.append(cube);
+
+    const copy = document.createElement("div");
+    copy.className = "store-product-copy";
+    const kicker = document.createElement("span");
+    kicker.className = "store-kicker";
+    kicker.textContent = "SOLERIACORE ÜRÜNÜ";
+    const title = document.createElement("h3");
+    title.textContent = product.name || "Minecraft ürünü";
+    const description = document.createElement("p");
+    description.textContent = product.description || "Oyun içi teslimat ürünü.";
+    const meta = document.createElement("div");
+    meta.className = "store-product-meta";
+    const amount = document.createElement("span");
+    amount.textContent = `Paket: ${fmt.format(Number(product.item_count || 1))} adet`;
+    const price = document.createElement("b");
+    price.textContent = storeMoney(product.price_cash);
+    meta.append(amount, price);
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "store-buy-button";
+    button.dataset.productId = String(product.id || "");
+    button.textContent = "Satın al";
+    button.disabled = !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(product.id || ""));
+
+    copy.append(kicker, title, description, meta, button);
+    card.append(art, copy);
+    host.append(card);
+  }
+}
+
+function storeOrderStatus(status) {
+  if (status === "DELIVERED") return ["Oyunda teslim edildi", "state-ok"];
+  if (status === "CLAIMED") return ["Teslimat onayı bekliyor", "state-pending"];
+  if (status === "PENDING") return ["Oyunda /Web-orders ile al", "state-pending"];
+  if (status === "MANUAL_REVIEW") return ["Yönetici incelemesi", "state-pending"];
+  if (status === "CANCELLED") return ["İptal edildi", "state-bad"];
+  return ["Durum bilinmiyor", "state-bad"];
+}
+
+function renderStoreOrders(items) {
+  const host = $("storeOrders");
+  host.replaceChildren();
+  if (!items?.length) {
+    const empty = document.createElement("p");
+    empty.className = "store-empty";
+    empty.textContent = "Henüz sipariş vermedin.";
+    host.append(empty);
+    return;
+  }
+  for (const order of items) {
+    const row = document.createElement("article");
+    row.className = "store-order-row";
+    const copy = document.createElement("div");
+    copy.className = "store-order-copy";
+    const name = document.createElement("b");
+    name.textContent = order.product_name || "Minecraft ürünü";
+    const details = document.createElement("small");
+    const created = order.created_at ? new Date(order.created_at).toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" }) : "";
+    details.textContent = `${fmt.format(Number(order.item_count || 0))} adet · ${storeMoney(order.total_price_cash)} · ${created}`;
+    copy.append(name, details);
+    const [label, style] = storeOrderStatus(order.status);
+    const pill = document.createElement("span");
+    pill.className = `state-pill ${style}`;
+    pill.textContent = label;
+    row.append(copy, pill);
+    host.append(row);
+  }
+}
+
+async function loadStoreProducts() {
+  try {
+    const result = await api("/v1/web/products");
+    renderStoreProducts(result.products || [], result.status || "OK");
+  } catch (error) {
+    const host = $("storeProducts");
+    host.replaceChildren();
+    const note = document.createElement("p");
+    note.className = "store-empty store-error";
+    note.textContent = error.message || "Ürün kataloğu yüklenemedi.";
+    host.append(note);
+  }
+}
+
+async function loadStoreOrders() {
+  try {
+    const result = await api("/v1/web/orders");
+    renderStoreOrders(result.orders || []);
+  } catch (error) {
+    const host = $("storeOrders");
+    host.replaceChildren();
+    const note = document.createElement("p");
+    note.className = "store-empty store-error";
+    note.textContent = error.message || "Sipariş geçmişi yüklenemedi.";
+    host.append(note);
+  }
+}
+
+async function buyStoreProduct(productId, button) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(productId)) {
+    toast("Ürün kimliği geçersiz.", "error");
+    return;
+  }
+  setBusy(button, true);
+  const storageKey = `sc_pending_store_purchase_${productId}`;
+  let requestId;
+  try {
+    const saved = sessionStorage.getItem(storageKey);
+    if (saved) {
+      const previous = JSON.parse(saved);
+      if (previous?.quantity === 1 && typeof previous.requestId === "string") {
+        requestId = previous.requestId;
+      } else {
+        sessionStorage.removeItem(storageKey);
+      }
+    }
+    if (!requestId) {
+      requestId = crypto.randomUUID();
+      sessionStorage.setItem(storageKey, JSON.stringify({ quantity: 1, requestId }));
+    }
+  } catch {
+    setBusy(button, false);
+    toast("Satın alma güvenli şekilde başlatılamadı. Tarayıcı oturum depolamasını kontrol et.", "error");
+    return;
+  }
+
+  try {
+    const result = await api("/v1/web/orders/create", {
+      method: "POST",
+      body: { product_id: productId, quantity: 1, request_id: requestId }
+    });
+    if (result.status === "PURCHASED") {
+      sessionStorage.removeItem(storageKey);
+      toast(`${result.product_name || "Ürün"} siparişin oluşturuldu. Minecraft'ta /Web-orders komutuyla teslim al.`, "success");
+      await refreshApp();
+    } else {
+      if (["INSUFFICIENT_FUNDS", "PRODUCT_UNAVAILABLE", "INVALID_QUANTITY", "WALLET_NOT_LINKED", "INVALID_INPUT"].includes(result.status)) {
+        sessionStorage.removeItem(storageKey);
+      }
+      toast(humanError(result.status || "PURCHASE_FAILED"), "warning");
+    }
+  } catch (error) {
+    toast(error.message || "Satın alma sonucu doğrulanamadı. Aynı düğmeye tekrar basarsan aynı istek güvenli biçimde kontrol edilir.", "error");
+  } finally {
+    setBusy(button, false);
+  }
+}
+
+$("storeProducts").addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-product-id]");
+  if (button) buyStoreProduct(button.dataset.productId, button);
+});
+
+$("refreshStoreOrders").addEventListener("click", async () => {
+  await Promise.all([loadStoreProducts(), loadStoreOrders()]);
+  toast("Mağaza ve sipariş bilgileri yenilendi.", "success");
+});
 
 function authErrorMessage(error) {
   const message = String(error?.message || error || "").toLowerCase();
