@@ -107,6 +107,8 @@ function showAuth() {
   $("topBalances").hidden = true;
   $("topControls").hidden = true;
   $("settingsPanel").hidden = true;
+  $("settingsBackdrop").hidden = true;
+  document.body.classList.remove("drawer-open");
   $("settingsToggle").setAttribute("aria-expanded", "false");
 }
 
@@ -188,7 +190,7 @@ async function loadWallet() {
   if (walletResult.status === "NOT_LINKED") {
     $("notLinkedCard").hidden = false;
     $("topBalances").hidden = true;
-    $("settingsPanel").hidden = true;
+    setSettingsOpen(false);
     $("settingsToggle").hidden = true;
     $("withdrawShortcut").hidden = true;
     $("headerCash").textContent = "—";
@@ -306,6 +308,8 @@ $("refreshButton").addEventListener("click", () => refreshApp(true));
 function setSettingsOpen(open, targetId = null) {
   const shouldOpen = Boolean(open);
   $("settingsPanel").hidden = !shouldOpen;
+  $("settingsBackdrop").hidden = !shouldOpen;
+  document.body.classList.toggle("drawer-open", shouldOpen);
   $("settingsToggle").setAttribute("aria-expanded", String(shouldOpen));
   $("settingsToggle").setAttribute("aria-label", shouldOpen ? "Ayarları kapat" : "Ayarları aç");
   if (shouldOpen && targetId) {
@@ -317,6 +321,7 @@ $("settingsToggle").addEventListener("click", () => {
   setSettingsOpen($("settingsPanel").hidden);
 });
 $("settingsClose").addEventListener("click", () => setSettingsOpen(false));
+$("settingsBackdrop").addEventListener("click", () => setSettingsOpen(false));
 $("withdrawShortcut").addEventListener("click", () => setSettingsOpen(true, "withdrawSection"));
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !$("settingsPanel").hidden) setSettingsOpen(false);
