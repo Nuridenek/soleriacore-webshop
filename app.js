@@ -332,8 +332,8 @@ $("linkForm").addEventListener("submit", async (event) => {
     .replaceAll("\u0130", "I")
     .replaceAll("\u0131", "i");
   $("linkCode").value = code;
-  if (!/^[A-Za-z0-9_-]{32}$/.test(code)) {
-    toast("Kod 32 karakter olmalı. Türkçe İ/ı yerine İngilizce I/i kullan; kod büyük-küçük harfe duyarlıdır.", "warning");
+  if (!/^[A-Za-z0-9_-]{28}$/.test(code)) {
+    toast("Kod tam 28 karakter olmalı. Türkçe İ/ı yerine İngilizce I/i kullan; kod büyük-küçük harfe duyarlıdır.", "warning");
     return;
   }
   setBusy(button, true);
