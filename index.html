@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#10251f">
+  <meta name="theme-color" content="#100b1b">
   <meta name="description" content="SoleriaCore oyuncu cüzdanı ve Kristal merkezi">
   <title>SoleriaCore — Web-Shop</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=0.8">
+  <link rel="stylesheet" href="styles.css?v=1.1">
   <script src="config.js?v=0.8"></script>
   <script>
     window.addEventListener("error", function (event) {
@@ -26,7 +26,7 @@
     });
   </script>
   <script src="auth-client.js?v=0.8" defer></script>
-  <script src="app.js?v=1.0" defer></script>
+  <script src="app.js?v=1.1" defer></script>
 </head>
 <body>
   <div class="ambient ambient-a"></div>
@@ -109,6 +109,32 @@
         </div>
       </section>
 
+      <section class="storefront" aria-labelledby="storeTitle">
+        <div class="storefront-header">
+          <div>
+            <span class="eyebrow"><span class="status-dot"></span> SOLERIACORE MAĞAZA</span>
+            <h2 id="storeTitle">Macera için ihtiyacın olanlar.</h2>
+            <p class="muted">Ürünlerini seç, bağlı Minecraft hesabına güvenli teslimat al. Mağaza kataloğu hazırlanıyor.</p>
+          </div>
+          <div class="store-badge" aria-hidden="true"><span>✦</span><small>IN-GAME<br>STORE</small></div>
+        </div>
+        <div class="store-grid">
+          <article class="store-category-card">
+            <div class="store-art item-art" aria-hidden="true"><span class="pixel-block block-stone"></span><span class="pixel-block block-ore"></span><span class="pixel-block block-grass"></span></div>
+            <div class="store-card-copy"><span class="store-kicker">OYUN İÇİ</span><h3>Eşyalar</h3><p>Macera ve hayatta kalma için oyun içi ürünler.</p><span class="coming-soon">KATALOG HAZIRLANIYOR</span></div>
+          </article>
+          <article class="store-category-card">
+            <div class="store-art bundle-art" aria-hidden="true"><span class="chest-lid"></span><span class="chest-body"></span><span class="chest-lock"></span></div>
+            <div class="store-card-copy"><span class="store-kicker">PAKETLER</span><h3>Özel paketler</h3><p>Bir arada sunulan seçili ürün ve avantajlar.</p><span class="coming-soon">KATALOG HAZIRLANIYOR</span></div>
+          </article>
+          <article class="store-category-card">
+            <div class="store-art crystal-art" aria-hidden="true"><span class="store-crystal"></span><span class="crystal-glow"></span></div>
+            <div class="store-card-copy"><span class="store-kicker">GÖRÜNÜM</span><h3>Kozmetik</h3><p>Karakterine ve oyun deneyimine özel dokunuşlar.</p><span class="coming-soon">KATALOG HAZIRLANIYOR</span></div>
+          </article>
+        </div>
+        <p class="store-footnote"><span>⌑</span> Satın alınan oyun içi ürünler, bağlı Minecraft UUID'sine sunucu üzerinden teslim edilecek.</p>
+      </section>
+
       <div id="notLinkedCard" class="panel link-panel" hidden>
         <div class="link-art">⌁</div>
         <div class="link-copy"><span class="eyebrow">İLK KURULUM</span><h2>Minecraft hesabını bağla</h2><p class="muted">Minecraft içinden oluşturulacak tek kullanımlık bağlantı kodunu buraya gir. Kod 10 dakika geçerlidir.</p></div>
@@ -116,9 +142,9 @@
         <p class="fine-print">Kod tek kullanımlıktır ve 10 dakika içinde kullanılmalıdır. Kimseyle paylaşma.</p>
       </div>
 
-      <section id="settingsPanel" class="panel settings-panel" hidden aria-label="Cüzdan ayarları ve işlemler">
+      <section id="settingsPanel" class="panel settings-panel" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle" aria-label="Cüzdan ayarları ve işlemler">
         <div class="settings-heading">
-          <div><span class="eyebrow">OYUNCU ARAÇLARI</span><h2>Ayarlar ve işlemler</h2><p class="muted">Para çekme, Kristal dönüşümü ve hareket geçmişi.</p></div>
+          <div><span class="eyebrow">OYUNCU ARAÇLARI</span><h2 id="settingsTitle">Cüzdan menüsü</h2><p class="muted">Para çekme, Kristal dönüşümü ve hareket geçmişi.</p></div>
           <button id="settingsClose" class="close-settings" type="button" aria-label="Ayarları kapat">×</button>
         </div>
 
@@ -160,6 +186,7 @@
           </section>
         </div>
       </section>
+      <button id="settingsBackdrop" class="drawer-backdrop" type="button" aria-label="Menüyü kapat" hidden></button>
     </section>
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
