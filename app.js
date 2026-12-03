@@ -325,7 +325,17 @@ document.addEventListener("keydown", (event) => {
 $("linkForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   const button = event.submitter;
-  const code = $("linkCode").value.trim();
+  // Base64URL codes are ASCII and case-sensitive. On Turkish keyboards,
+  // capital I may be entered as U+0130 (İ) and lowercase i as U+0131 (ı).
+  // Normalize only those keyboard variants; do not change any other casing.
+  const code = $("linkCode").value.trim()
+    .replaceAll("\u0130", "I")
+    .replaceAll("\u0131", "i");
+  $("linkCode").value = code;
+  if (!/^[A-Za-z0-9_-]{32}$/.test(code)) {
+    toast("Kod 32 karakter olmalı. Türkçe İ/ı yerine İngilizce I/i kullan; kod büyük-küçük harfe duyarlıdır.", "warning");
+    return;
+  }
   setBusy(button, true);
   try {
     const result = await api("/v1/web/link/redeem", { method: "POST", body: { code } });
